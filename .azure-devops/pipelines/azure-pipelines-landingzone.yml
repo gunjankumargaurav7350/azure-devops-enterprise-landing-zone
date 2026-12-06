@@ -1,6 +1,6 @@
 # =================================================================================================
 # Enterprise Azure DevOps Multi-Stage Pipeline: CAF Landing Zone Delivery
-# Author: Gunjan Kumar Gaurav (Senior Cloud Architect & DevSecOps Consultant)
+# Author: Gunjan Kumar Gaurav (Cloud and DevOps Engineer)
 # =================================================================================================
 
 name: $(Date:yyyyMMdd)$(Rev:.r)-CAF-LandingZone-Delivery
