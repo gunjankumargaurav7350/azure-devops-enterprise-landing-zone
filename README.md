@@ -20,59 +20,58 @@
 
 Deploying Microsoft Cloud Adoption Framework (CAF) Enterprise Landing Zones requires rigorous, audited governance. **Azure DevOps Enterprise Landing Zone** is an automated CI/CD framework engineered by **Gunjan Kumar Gaurav** that replaces brittle personal service principal credentials with **Workload Identity OIDC Federation**.
 
-```
-[ Azure DevOps Git Repository ]
-                |
-                v  (Trigger on PR / Merge)
-[ Stage 1: Validation & Security Gate ]
-• Checkov static IaC scanning
-• TFLint syntax and module inspection
-• Terraform fmt compliance
-                |
-                v
-[ Stage 2: Speculative Execution & Plan ]
-• Passwordless OIDC authentication via Azure DevOps Service Connection
-• Remote State Locking in Azure Blob Storage
-• Infracost cost estimation & plan artifact upload
-                |
-                v
-[ Stage 3: Non-Production Deployment ]
-• Automated deploy to Dev/UAT subscriptions
-                |
-                v  (Manual Approval Gate by Senior Cloud Architect)
-[ Stage 4: Production Landing Zone Deployment ]
-• Enterprise Management Group Hierarchy
-• Hub VNet, Azure Firewall, Bastion & Central Private DNS
-• Azure Policy Guardrail assignments
-```
-
----
-
-## 🚀 Key Pipeline Capabilities
-
-* **Zero-Secret OIDC Service Connection:** Uses Azure AD Federated Identity Credentials eliminating static client secrets and expired password outages.
-* **Granular Architectural Approval Gates:** Enforces human review by designated Cloud Platform Architects before Production environment execution.
-* **Automated Rollback-Ready Plan Artifacts:** Generates immutable `tfplan.binary` files in Stage 2 and consumes the identical compiled binary in Production.
-* **Strict CAF Hierarchy:** Provisions Management Groups (`Platform`, `Landing-Zones`, `Sandboxes`) and central hub networking.
-
----
-
-## 📁 Repository Structure
-
-```
+```text
 azure-devops-enterprise-landing-zone/
 ├── .azure-devops/
-│   ├── pipelines/
-│   │   └── azure-pipelines-landingzone.yml   # Multi-stage enterprise pipeline
-│   └── templates/                            # Reusable step templates
+│   ├── pipelines/azure-pipelines-landingzone.yml
+│   └── templates/
+├── .github/workflows/terraform-ci-cd.yml
 ├── terraform/
-│   ├── management_groups.tf                  # CAF Root & Child hierarchy
-│   ├── hub_network.tf                        # Azure Firewall, Bastion & Subnets
+│   ├── main.tf
 │   ├── variables.tf
-│   └── outputs.tf
+│   ├── outputs.tf
+│   └── modules/
+│       ├── hub_network/
+│       └── management_groups/
 └── README.md
 ```
 
+---
+
+## Step-by-Step Execution Guide
+
+### Prerequisites
+- **Terraform** `>= 1.5.0`
+- **Azure CLI** (`az`) with Management Group & Networking permissions
+
+### Execution Steps
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/gunjankumargaurav7350/azure-devops-enterprise-landing-zone.git
+   cd azure-devops-enterprise-landing-zone
+   ```
+2. **Authenticate with Azure CLI**
+   ```bash
+   az login
+   az account set --subscription "<SUBSCRIPTION_ID>"
+   ```
+3. **Format, initialize, and validate Landing Zone modules**
+   ```bash
+   terraform -chdir=terraform fmt -check -recursive
+   terraform -chdir=terraform init -backend=false
+   terraform -chdir=terraform validate
+   ```
+4. **Plan & apply Hub Network and Management Group hierarchy**
+   ```bash
+   terraform -chdir=terraform plan -out=tfplan
+   terraform -chdir=terraform apply tfplan
+   ```
+5. **Run via Azure DevOps / GitHub Actions**
+   - Import [.azure-devops/pipelines/azure-pipelines-landingzone.yml](./.azure-devops/pipelines/azure-pipelines-landingzone.yml) with your OIDC Service Connection, or rely on [.github/workflows/terraform-ci-cd.yml](./.github/workflows/terraform-ci-cd.yml) for PR validation.
+6. **Teardown (sandbox/dev)**
+   ```bash
+   terraform -chdir=terraform destroy
+   ```
 ---
 
 ## 👤 Architect & Author
